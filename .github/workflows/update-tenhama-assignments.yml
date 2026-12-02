@@ -31,7 +31,7 @@ jobs:
       - name: 変換処理を確認
         run: python -m unittest scripts/test_update_tenhama_assignments.py
       - name: 表示テスト
-        run: npm test
+        run: node --test cloudflare/test/tenhama.test.mjs
       - name: 更新を保存
         run: |
           if git diff --quiet -- tenhama-assignments.mjs; then

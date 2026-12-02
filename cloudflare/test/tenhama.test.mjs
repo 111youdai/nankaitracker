@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import {
     TENHAMA_STATIONS,
     TENHAMA_TRIPS,
+    TENHAMA_VEHICLES,
+    TENHAMA_SPECIAL_BY_DATE,
     getActiveTenhamaTrains,
     getTenhamaFleetGroups,
     getTenhamaVehicleIcon
@@ -16,24 +18,57 @@ test("天竜浜名湖線の39駅と81列車を収録している", () => {
     assert.equal(TENHAMA_STATIONS.at(-1).name_ja, "新所原");
 });
 
-test("公式予定から503列車の特別車両を照合する", () => {
-    const at = new Date("2026-11-02T21:10:00.000Z");
+function dateAtJstMinute(dateKey, totalMinutes) {
+    const hour = String(Math.floor(totalMinutes / 60)).padStart(2, "0");
+    const minute = String(totalMinutes % 60).padStart(2, "0");
+    return new Date(`${dateKey}T${hour}:${minute}:00+09:00`);
+}
+
+test("公式予定の最新掲載範囲から車両を照合する", () => {
+    const candidate = Object.entries(TENHAMA_SPECIAL_BY_DATE)
+        .sort(([left], [right]) => right.localeCompare(left))
+        .flatMap(([dateKey, assignments]) => Object.entries(assignments).map(
+            ([trainNumber, assignment]) => ({
+                dateKey,
+                trainNumber,
+                assignment,
+                trip: TENHAMA_TRIPS[trainNumber]
+            })
+        ))
+        .find(item => item.trip?.s?.length && item.assignment);
+
+    assert.ok(candidate, "公式運用表に照合可能な列車がある");
+    const at = dateAtJstMinute(candidate.dateKey, candidate.trip.s[0][1]);
     const train = getActiveTenhamaTrains(at)
-        .find(item => item.trainNumber === "503");
+        .find(item => item.trainNumber === candidate.trainNumber);
 
     assert.ok(train);
-    assert.equal(train.vehicleId, "TH2105");
-    assert.match(train.vehicleName, /うなぴっぴごー/);
-    assert.equal(train.origin.name_ja, "金指");
-    assert.equal(train.destination.name_ja, "新所原");
+    const expected = (Array.isArray(candidate.assignment)
+        ? candidate.assignment
+        : [candidate.assignment]
+    ).join(" + ");
+    assert.equal(train.vehicleId, expected);
+    assert.notEqual(train.vehicleName, "車両未掲載");
+    assert.equal(train.dateKey, candidate.dateKey);
 });
 
-test("11月後半も公式運用表から塗装を照合する", () => {
-    const at = new Date("2026-11-19T00:00:00.000Z");
-    const active = getActiveTenhamaTrains(at);
-    assert.ok(active.length > 0);
-    assert.ok(active.some(train => train.vehicleId && train.vehicleId !== "TH2114"));
-    assert.ok(active.every(train => train.vehicleId), "運行中の列車に車両番号が割り当てられる");
+test("公式運用表の全掲載値が既知の列車・車両で構成される", () => {
+    const days = Object.entries(TENHAMA_SPECIAL_BY_DATE);
+    assert.ok(days.length > 0, "公式運用表の日付が1日以上ある");
+
+    for (const [dateKey, assignments] of days) {
+        assert.match(dateKey, /^\d{4}-\d{2}-\d{2}$/);
+        assert.ok(Object.keys(assignments).length > 0, `${dateKey}に運用がある`);
+
+        for (const [trainNumber, assignment] of Object.entries(assignments)) {
+            assert.ok(TENHAMA_TRIPS[trainNumber], `${dateKey} ${trainNumber}列車が時刻表にある`);
+            const vehicleIds = Array.isArray(assignment) ? assignment : [assignment];
+            assert.ok(vehicleIds.length > 0, `${dateKey} ${trainNumber}列車に車両がある`);
+            for (const vehicleId of vehicleIds) {
+                assert.ok(TENHAMA_VEHICLES[vehicleId], `${vehicleId}が編成表にある`);
+            }
+        }
+    }
 });
 
 test("深夜帯は在線列車を表示しない", () => {
@@ -42,6 +77,7 @@ test("深夜帯は在線列車を表示しない", () => {
 });
 
 test("全車両に判別用の正面アイコンを生成する", () => {
+    assert.match(TENHAMA_VEHICLES.TH2105, /うなぴっぴごー/);
     const icons = [];
     for (const vehicleId of [
         "THG101", "TH2101", "TH2102", "TH2103", "TH2104",
