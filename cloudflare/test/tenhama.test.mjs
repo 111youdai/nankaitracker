@@ -78,6 +78,7 @@ test("深夜帯は在線列車を表示しない", () => {
 
 test("全車両に判別用の正面アイコンを生成する", () => {
     assert.match(TENHAMA_VEHICLES.TH2105, /うなぴっぴごー/);
+    assert.match(TENHAMA_VEHICLES.TH2114, /かけまる号/);
     const icons = [];
     for (const vehicleId of [
         "THG101", "TH2101", "TH2102", "TH2103", "TH2104",
@@ -95,6 +96,9 @@ test("全車両に判別用の正面アイコンを生成する", () => {
     assert.match(getTenhamaVehicleIcon("THG101"), /viewBox="0 0 100 112"/);
     assert.match(getTenhamaVehicleIcon("THG101"), />THG101<\/text>/);
     assert.doesNotMatch(getTenhamaVehicleIcon("THG101"), /c18 8 23-3/);
+    assert.match(getTenhamaVehicleIcon("TH2114"), /data-livery="kakemaru"/);
+    assert.match(getTenhamaVehicleIcon("TH2114"), /かけまる/);
+    assert.doesNotMatch(getTenhamaVehicleIcon("TH2114"), /data-livery="standard"/);
     assert.match(getTenhamaVehicleIcon(""), /車両未確認/);
     assert.doesNotMatch(getTenhamaVehicleIcon(""), /TH2114/);
 });

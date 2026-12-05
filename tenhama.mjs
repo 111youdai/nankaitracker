@@ -82,7 +82,7 @@ const VEHICLE_ICON_THEMES = Object.freeze({
     TH2111: { base: "#56319b", type: "eva", destination: "掛川" },
     TH2112: { base: "#d9f0f7", type: "wave", destination: "掛川" },
     TH2113: { base: "#152a4b", type: "katana", destination: "掛川" },
-    TH2114: { base: "#f4f6f4", type: "standard", destination: "掛川" },
+    TH2114: { base: "#eaf7f5", type: "kakemaru", destination: "掛川" },
     TH9200: { base: "#27465a", type: "slow", destination: "掛川" }
 });
 
@@ -183,6 +183,18 @@ function getDetailedLivery(vehicleId, type) {
                 <path d="M43 92l14-22" stroke="#f0f2f4" stroke-width="4"/><path d="M41 88l8 7" stroke="#d92332" stroke-width="3"/>
                 <path d="M18 94h19v7H18z" fill="#f3f5f5"/><path d="M18 99h19v2H18z" fill="#de2730"/>
                 <text x="48" y="87" text-anchor="middle" font-size="5" font-weight="900" fill="#fff">刀</text><text x="66" y="98" text-anchor="middle" font-size="4.5" font-weight="800" fill="#d9e2eb">KATANA</text>`;
+        case "kakemaru":
+            return `
+                <path d="M15 18h66v88H15z" fill="#eaf7f5"/>
+                <path d="M15 18h22v20H15z" fill="#f47b61"/><path d="M59 18h22v20H59z" fill="#f7b64b"/>
+                <path d="M15 78c11-5 19-5 28 1s22 4 38-4v31H15z" fill="#16b6d1"/>
+                <path d="M15 91c13-9 23 5 35-2s20-5 31-1v18H15z" fill="#f3a23b"/>
+                <path d="M42 25h12v70H42z" fill="#9bdedc"/>
+                <g fill="#69af3c" opacity=".95"><circle cx="23" cy="88" r="4"/><path d="M18 101c3-9 8-13 14-12-1 7-5 11-14 12z"/><circle cx="72" cy="84" r="3.5"/><path d="M65 101c3-8 8-12 14-11-1 7-5 10-14 11z"/></g>
+                <circle cx="48" cy="84" r="7" fill="#f8fcf8" stroke="#09a9c4" stroke-width="1.2"/>
+                <circle cx="48" cy="85" r="4.8" fill="#72b73f"/>
+                <path d="M43.4 81.8q4.6-3.7 9.2 0v1.8h-9.2z" fill="#203d68"/><path d="M43 82.8h10" stroke="#ef9d3b" stroke-width="1"/>
+                <text x="48" y="102" text-anchor="middle" font-size="4.3" font-weight="900" fill="#174b58">かけまる</text>`;
         case "slow":
             return `
                 <path d="M15 18h66v88H15z" fill="#28485b"/>
@@ -214,6 +226,7 @@ function getTh2100Icon(vehicleId, theme, label, size) {
         eva: "#30205f",
         wave: "#158ac7",
         katana: "#111b30",
+        kakemaru: "#9bdedc",
         slow: "#243c4d",
         unknown: "#839197"
     };
@@ -231,11 +244,12 @@ function getTh2100Icon(vehicleId, theme, label, size) {
         eva: '<path d="M42 87l6-9 6 9-3-1-3 4-3-4z" fill="#171326" stroke="#f0aa31" stroke-width="1.2"/>',
         wave: '<text x="48" y="88" text-anchor="middle" font-size="8" font-weight="900" fill="#fff">C</text>',
         katana: '<path d="M43 90l10-15" stroke="#f0f2f4" stroke-width="3"/><path d="M42 86l6 5" stroke="#d92332" stroke-width="2.2"/><text x="49" y="89" text-anchor="middle" font-size="4.4" font-weight="900" fill="#fff">刀</text>',
+        kakemaru: '<circle cx="48" cy="84" r="6.5" fill="#f8fcf8" stroke="#09a9c4" stroke-width="1.1"/><circle cx="48" cy="84.7" r="4.4" fill="#72b73f"/><path d="M43.8 81.8q4.2-3.2 8.4 0v1.6h-8.4z" fill="#203d68"/><path d="M43.5 82.7h9" stroke="#ef9d3b" stroke-width=".9"/><path d="M45.6 85.1q.7 1 1.4 0M49 85.1q.7 1 1.4 0" fill="none" stroke="#24352a" stroke-width=".7"/>',
         slow: '<text x="48" y="88" text-anchor="middle" font-size="4" font-weight="900" fill="#c8b27a">THR</text>',
         unknown: '<text x="48" y="89" text-anchor="middle" font-size="8" font-weight="900" fill="#edf4f5">?</text>'
     }[theme.type] || "";
     return `
-        <svg class="tenhama-vehicle-icon ${escapeHtml(size)}" viewBox="0 0 96 108" role="img" aria-label="${escapeHtml(label)}の車両アイコン">
+        <svg class="tenhama-vehicle-icon ${escapeHtml(size)}" data-livery="${escapeHtml(theme.type)}" viewBox="0 0 96 108" role="img" aria-label="${escapeHtml(label)}の車両アイコン">
             <defs>
                 <clipPath id="body-${id}"><path d="M13 25Q13 15 23 11Q48 3 73 11Q83 15 83 25V96Q83 101 77 103H19Q13 101 13 96z"/></clipPath>
                 <linearGradient id="glass-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#253944"/><stop offset=".6" stop-color="#071117"/><stop offset="1" stop-color="#17272f"/></linearGradient>
