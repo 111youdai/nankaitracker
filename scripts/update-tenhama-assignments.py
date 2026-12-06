@@ -8,6 +8,8 @@ import io
 import json
 import re
 import sys
+import time
+import urllib.error
 import urllib.request
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -23,15 +25,42 @@ VEHICLE_PATTERN = re.compile(r"(?<![A-Z0-9])(THG101|TH(?:210[1-9]|211[0-4]|9200)
 DATE_PATTERN = re.compile(r"(?<!\d)(\d{1,2})/(\d{1,2})(?!\d)")
 TRAIN_PATTERN = re.compile(r"(?<!\d)(\d{3})(?=\s+\d{1,2}:\d{2})")
 TIME_PATTERN = re.compile(r"\d{1,2}:\d{2}")
+FETCH_ATTEMPTS = 3
+FETCH_TIMEOUT_SECONDS = 45
+FETCH_RETRY_DELAYS = (5, 15)
 
 
-def fetch(url: str) -> bytes:
+class TemporarySourceError(RuntimeError):
+    """The official source could not be reached after retrying."""
+
+
+def fetch(
+    url: str,
+    *,
+    attempts: int = FETCH_ATTEMPTS,
+    timeout: int = FETCH_TIMEOUT_SECONDS,
+    retry_delays: tuple[int, ...] = FETCH_RETRY_DELAYS,
+) -> bytes:
     request = urllib.request.Request(
         url,
         headers={"User-Agent": "NankaiTracker/1.0 (+https://111youdai.github.io/nankaitracker/)"},
     )
-    with urllib.request.urlopen(request, timeout=45) as response:
-        return response.read()
+    last_error: Exception | None = None
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return response.read()
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+            last_error = error
+            if attempt >= attempts:
+                break
+            delay = retry_delays[min(attempt - 1, len(retry_delays) - 1)] if retry_delays else 0
+            print(
+                f"公式データの取得に失敗（{attempt}/{attempts}）。{delay}秒後に再試行: {error}",
+                file=sys.stderr,
+            )
+            time.sleep(delay)
+    raise TemporarySourceError(f"公式データを{attempts}回取得できませんでした: {last_error}")
 
 
 class OfficialPageParser(HTMLParser):
@@ -191,14 +220,23 @@ def render_module(assignments: dict[str, dict[str, str | list[str]]]) -> str:
     )
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default="tenhama-assignments.mjs")
     parser.add_argument("--reference-date", default=date.today().isoformat())
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     reference = date.fromisoformat(args.reference_date)
-    assignments = collect_assignments(reference)
     output = Path(args.output)
+    try:
+        assignments = collect_assignments(reference)
+    except TemporarySourceError as error:
+        if output.is_file() and output.stat().st_size > 0:
+            print(
+                f"天浜線公式サイトへ接続できないため、前回の運用表を維持します: {error}",
+                file=sys.stderr,
+            )
+            return 0
+        raise
     output.write_text(render_module(assignments), encoding="utf-8")
     print(f"{output}: {len(assignments)}日分、{sum(len(x) for x in assignments.values())}件を更新")
     return 0
