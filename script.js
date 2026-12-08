@@ -14,6 +14,12 @@ import {
     renderTenhamaTrains
 } from "./tenhama.mjs?v=20261119a";
 import { renderSpecialPatterns } from "./special-patterns.mjs?v=20261116c";
+import {
+    BRANCH_DEFINITIONS,
+    BRANCH_LINE_IDS,
+    BRANCH_VISIBLE_STATION_IDS,
+    getModeForTrain
+} from "./route-config.mjs?v=20261208a";
 
 window.getTrainKindByNumber = getTrainKindByNumber;
 window.getTrainKindById = getTrainKindById;
@@ -118,28 +124,18 @@ function createRouteConfig(mode) {
     }
 
     if (mode === MODE_BRANCHES) {
-        const branchDefinitions = [
-            { label: "高師浜線", junctionId: 14, stationIds: [62, 63] },
-            { label: "空港線", junctionId: 28, stationIds: [76, 77] },
-            { label: "多奈川線", junctionId: 37, stationIds: [83, 82, 81] },
-            { label: "加太線", junctionId: 40, stationIds: [88, 89, 90, 91, 92, 93, 94] }
-        ];
         return {
             mode,
             lineId: 1,
+            lineIds: BRANCH_LINE_IDS,
             label: "支線",
             mainLabel: "",
             mainStations: [],
-            branches: branchDefinitions.map(branch => ({
+            branches: BRANCH_DEFINITIONS.map(branch => ({
                 ...branch,
                 stations: getStations([branch.junctionId, ...branch.stationIds])
             })),
-            visibleStationIds: [
-                61, 62, 63,
-                75, 76, 77,
-                81, 82, 83, 84,
-                87, 88, 89, 90, 91, 92, 93, 94
-            ],
+            visibleStationIds: BRANCH_VISIBLE_STATION_IDS,
             placementAliases: { 61: 14, 75: 28, 84: 37, 87: 40 }
         };
     }
@@ -256,6 +252,7 @@ function renderMode(mode) {
             routeConfig.visibleStationIds,
             {
                 lineId: routeConfig.lineId,
+                lineIds: routeConfig.lineIds,
                 mode: normalizedMode,
                 placementAliases:
                     routeConfig.placementAliases
@@ -516,28 +513,6 @@ function showSearchMessage(message, isError = false) {
     if (!element) return;
     element.textContent = message;
     element.classList.toggle("error", isError);
-}
-
-function getModeForTrain(train) {
-    const stationIds = [train.station_id, train.next_station_id]
-        .filter(value => value != null)
-        .map(Number);
-    const branchIds = new Set([
-        61, 62, 63,
-        75, 76, 77,
-        81, 82, 83, 84,
-        87, 88, 89, 90, 91, 92, 93, 94
-    ]);
-
-    if (Number(train.line_id) === 1) {
-        return stationIds.some(id => branchIds.has(id))
-            ? MODE_BRANCHES
-            : MODE_NANKAI;
-    }
-
-    return stationIds.some(id => id >= 151 && id <= 156)
-        ? MODE_SEMBOKU
-        : MODE_KOYA;
 }
 
 function setFleetSource(source) {

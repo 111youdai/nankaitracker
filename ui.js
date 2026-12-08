@@ -368,6 +368,30 @@ function canRenderAtRawStation(
             "function" &&
         window.isSembokuService(train);
 
+    const kindInfo = getResolvedKind(train);
+    const airportService =
+        Number(train?.line_id) === 1 &&
+        /関西空港|空港急行|ラピート/.test(
+            `${kindInfo?.trainType || ""} ${kindInfo?.section || ""}`
+        );
+
+    // 空港系統の列車に和歌山市側の異常な駅IDが混ざることがある。
+    // 泉佐野以南の南海本線には置かず、正しい空港線位置がある場合だけ
+    // 支線画面（りんくうタウン・関西空港）へ表示する。
+    if (
+        mode === "nankai" &&
+        airportService &&
+        stationId >= 29 &&
+        stationId <= 42
+    ) {
+        console.warn(
+            "空港線列車の和歌山市側への誤配置を抑止",
+            train.train_number,
+            stationId
+        );
+        return false;
+    }
+
     // 泉北線内の列車に高野線側の異常な次駅IDが混ざることがある。
     // その場合は次駅IDを信じて沢ノ町などへ置かず、泉北線表示だけに残す。
     if (
@@ -425,6 +449,11 @@ function showTrains(
         window.activeLineId ||
         2;
 
+    const expectedLineIds = new Set(
+        (options.lineIds || [expectedLineId])
+            .map(Number)
+    );
+
     const mode =
         options.mode ||
         window.activeLineMode ||
@@ -437,8 +466,9 @@ function showTrains(
 
     for (const train of trainData.trains || []) {
         if (
-            Number(train.line_id) !==
-            expectedLineId
+            !expectedLineIds.has(
+                Number(train.line_id)
+            )
         ) {
             continue;
         }

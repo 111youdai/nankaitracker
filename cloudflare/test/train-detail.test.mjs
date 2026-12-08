@@ -73,3 +73,18 @@ test('泉北線内の列車に異常な高野線駅IDが混ざっても沢ノ町
  assert.equal(context.canRenderAtRawStation(train,151,'semboku'),true);
  assert.equal(context.canRenderAtRawStation({...train,station_id:103,next_station_id:104,destination_station_id:1},103,'koya'),true);
 });
+
+test('空港線列車に異常な本線駅IDが混ざっても和歌山市側へ置かない',async()=>{
+ const context={window:{
+  resolveTrainKind(){return {trainType:'空港急行',section:'難波～関西空港'};}
+ },console,document:{getElementById(){return null;},body:{classList:{add(){},remove(){}}}}};
+ vm.createContext(context);
+ vm.runInContext(await readFile(new URL('../../ui.js',import.meta.url),'utf8'),context);
+ const airportExpress={train_number:'2121',line_id:1,station_id:41,next_station_id:40};
+ assert.equal(context.canRenderAtRawStation(airportExpress,41,'nankai'),false);
+ assert.equal(context.canRenderAtRawStation({...airportExpress,station_id:28,next_station_id:29},28,'nankai'),true);
+ assert.equal(context.canRenderAtRawStation({...airportExpress,station_id:76,next_station_id:77},76,'branches'),true);
+ const sazan={...airportExpress,train_number:'0511'};
+ context.window.resolveTrainKind=()=>({trainType:'特急サザン',section:'難波～和歌山市'});
+ assert.equal(context.canRenderAtRawStation(sazan,41,'nankai'),true);
+});
