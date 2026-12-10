@@ -1,3 +1,5 @@
+import { getBranchServiceByNumber } from "./branch-placement.mjs";
+
 export const BRANCH_DEFINITIONS = Object.freeze([
     { label: "高師浜線", junctionId: 14, stationIds: [62, 63] },
     { label: "空港線", junctionId: 28, stationIds: [76, 77] },
@@ -21,18 +23,23 @@ export function getModeForTrain(train) {
         .filter(value => value != null)
         .map(Number);
     const lineId = Number(train?.line_id);
+    const branchService = getBranchServiceByNumber(lineId, train?.train_number);
+    const branchStationIds = {
+        takashinohama: [61, 62, 63],
+        airport: [75, 76, 77],
+        tanagawa: [81, 82, 83, 84],
+        kada: [87, 88, 89, 90, 91, 92, 93, 94],
+        shiomibashi: [137, 138, 139, 140, 141, 142]
+    }[branchService] || [];
 
     if (
-        stationIds.some(id => id >= 137 && id <= 142)
+        stationIds.some(id => branchStationIds.includes(id))
     ) {
         return "branches";
     }
 
     if (lineId === 1) {
-        const branchIds = new Set(BRANCH_VISIBLE_STATION_IDS.filter(id => id < 95));
-        return stationIds.some(id => branchIds.has(id))
-            ? "branches"
-            : "nankai";
+        return "nankai";
     }
 
     return stationIds.some(id => id >= 151 && id <= 156)

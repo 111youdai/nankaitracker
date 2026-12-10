@@ -5,6 +5,11 @@ import {
     NANKAI_DESTINATION_STATIONS,
     KOYA_DESTINATION_STATIONS
 } from "./constants.js";
+import {
+    branchServiceForStationId,
+    branchServiceFromText,
+    getBranchServiceByNumber
+} from "./branch-placement.mjs";
 
 const SEMBOKU_STATION_IDS =
     new Set([151, 152, 153, 154, 155, 156]);
@@ -245,6 +250,46 @@ export function canPlaceOnSemboku(train) {
     }
 
     return isSembokuService(train);
+}
+
+/**
+ * 列番を優先して、その列車がどの支線の運用かを判定する。
+ * 駅IDは南海線・高野線の配信間で衝突するため、判定材料にしない。
+ */
+export function getBranchService(train) {
+    if (!train) {
+        return "";
+    }
+
+    const lineId = Number(train.line_id);
+    const byNumber = getTrainKindByNumber(lineId, train.train_number);
+    const byNumberService =
+        getBranchServiceByNumber(lineId, train.train_number) ||
+        branchServiceFromText(`${byNumber?.train_type || ""} ${byNumber?.section || ""}`);
+
+    if (byNumberService) {
+        return byNumberService;
+    }
+
+    // 列番で本線・高野線等の区間を特定できた場合は、APIの種別IDが
+    // 支線用に誤っていても上書きしない。
+    if (byNumber?.section) {
+        return "";
+    }
+
+    const byId = getTrainKindById(lineId, train.train_kind_id);
+    return branchServiceFromText(
+        `${byId?.train_type || ""} ${byId?.section || ""}`
+    );
+}
+
+export function canPlaceOnBranch(train, stationId) {
+    const expectedService = branchServiceForStationId(stationId);
+
+    return Boolean(
+        expectedService &&
+        getBranchService(train) === expectedService
+    );
 }
 
 /**

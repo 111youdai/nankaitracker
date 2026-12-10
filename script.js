@@ -6,6 +6,7 @@ import {
     isSembokuService,
     isLimitedExpressTrain,
     canPlaceOnSemboku,
+    canPlaceOnBranch,
     analyzeTrainFormation
 } from "./train-kind.js";
 import {
@@ -19,7 +20,7 @@ import {
     BRANCH_LINE_IDS,
     BRANCH_VISIBLE_STATION_IDS,
     getModeForTrain
-} from "./route-config.mjs?v=20261208a";
+} from "./route-config.mjs?v=20261210a";
 
 window.getTrainKindByNumber = getTrainKindByNumber;
 window.getTrainKindById = getTrainKindById;
@@ -28,6 +29,7 @@ window.getTrainDestinationName = getTrainDestinationName;
 window.isSembokuService = isSembokuService;
 window.isLimitedExpressTrain = isLimitedExpressTrain;
 window.canPlaceOnSemboku = canPlaceOnSemboku;
+window.canPlaceOnBranch = canPlaceOnBranch;
 window.analyzeTrainFormation = analyzeTrainFormation;
 
 const MODE_NANKAI = "nankai";

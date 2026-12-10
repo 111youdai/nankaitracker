@@ -375,6 +375,24 @@ function canRenderAtRawStation(
             `${kindInfo?.trainType || ""} ${kindInfo?.section || ""}`
         );
 
+    if (
+        mode === "branches" &&
+        typeof window.canPlaceOnBranch === "function"
+    ) {
+        const allowed = window.canPlaceOnBranch(train, stationId);
+
+        if (!allowed) {
+            console.warn(
+                "別路線列車の支線への誤配置を抑止",
+                train.train_number,
+                train.line_id,
+                stationId
+            );
+        }
+
+        return allowed;
+    }
+
     // 空港系統の列車に和歌山市側の異常な駅IDが混ざることがある。
     // 泉佐野以南の南海本線には置かず、正しい空港線位置がある場合だけ
     // 支線画面（りんくうタウン・関西空港）へ表示する。

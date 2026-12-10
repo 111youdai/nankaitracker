@@ -88,3 +88,29 @@ test('空港線列車に異常な本線駅IDが混ざっても和歌山市側へ
  context.window.resolveTrainKind=()=>({trainType:'特急サザン',section:'難波～和歌山市'});
  assert.equal(context.canRenderAtRawStation(sazan,41,'nankai'),true);
 });
+
+test('駅IDが衝突しても別系統の列車を各支線へ置かない',async()=>{
+ const allowed=new Map([
+  ['5257:62',true],['2168:76',true],['5428:83',true],['5652:88',true],['5001:137',true]
+ ]);
+ const context={window:{
+  canPlaceOnBranch(train,stationId){return allowed.get(`${train.train_number}:${stationId}`)===true;}
+ },console,document:{getElementById(){return null;},body:{classList:{add(){},remove(){}}}}};
+ vm.createContext(context);
+ vm.runInContext(await readFile(new URL('../../ui.js',import.meta.url),'utf8'),context);
+ for(const [train,stationId] of [
+  [{train_number:'6213',line_id:2},62],
+  [{train_number:'6449',line_id:2},76],
+  [{train_number:'2742',line_id:1},76],
+  [{train_number:'3609',line_id:2},83],
+  [{train_number:'7527',line_id:2},137],
+  [{train_number:'0803',line_id:2},141]
+ ]) assert.equal(context.canRenderAtRawStation(train,stationId,'branches'),false);
+ for(const [train,stationId] of [
+  [{train_number:'5257',line_id:1},62],
+  [{train_number:'2168',line_id:1},76],
+  [{train_number:'5428',line_id:1},83],
+  [{train_number:'5652',line_id:1},88],
+  [{train_number:'5001',line_id:2},137]
+ ]) assert.equal(context.canRenderAtRawStation(train,stationId,'branches'),true);
+});
