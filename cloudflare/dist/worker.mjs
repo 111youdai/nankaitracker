@@ -1293,13 +1293,12 @@ var { trajectoryPositions, buildTimeline } = import_stations2.default;
 var { mergeFleetStatus } = import_fleet2.default;
 var json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "Content-Type": "application/json;charset=UTF-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
 var publicJson = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "Content-Type": "application/json;charset=UTF-8", "Cache-Control": "public, max-age=60", "Access-Control-Allow-Origin": "*", "X-Content-Type-Options": "nosniff" } });
-var TEMP_AVIATION_ACCESS_UNTIL = "2026-11-22T14:59:59.999Z";
+var AVIATION_FAMILY_USER_EMAIL = "hanwaliner381@ezweb.ne.jp";
 var normalizedEmail = (value) => String(value || "").trim().toLowerCase();
-function aviationAccess(user, env) {
-  if (user?.role === "owner") return { allowed: true, rawText: true, expiresAt: null };
-  const expiresAt = env.AVIATION_TEMP_ACCESS_UNTIL || TEMP_AVIATION_ACCESS_UNTIL, expiry = Date.parse(expiresAt);
-  const allowed = !!user && user.status === "approved" && normalizedEmail(user.email) === normalizedEmail(env.AVIATION_TEMP_USER_EMAIL) && Number.isFinite(expiry) && Date.now() <= expiry;
-  return { allowed, rawText: false, expiresAt: allowed ? new Date(expiry).toISOString() : null };
+function aviationAccess(user) {
+  if (user?.role === "owner") return { allowed: true, rawText: true };
+  const allowed = !!user && user.status === "approved" && normalizedEmail(user.email) === AVIATION_FAMILY_USER_EMAIL;
+  return { allowed, rawText: false };
 }
 function extractedAtisOnly(result) {
   return { ...result, items: (result.items || []).map(({ text, ...item }) => item) };
@@ -1377,18 +1376,25 @@ async function handle(request, env) {
     }
     const accountResponse = await handleAccountRequest(request, env);
     if (accountResponse) return accountResponse;
+    if (p === "/api/aviation/access") {
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(request) });
+      if (request.method !== "GET") return accountJson(request, { error: "\u8A31\u53EF\u3055\u308C\u3066\u3044\u306A\u3044\u64CD\u4F5C\u3067\u3059" }, 405);
+      const user = await authenticateAccount(request, env);
+      if (!user) return accountJson(request, { error: "\u30ED\u30B0\u30A4\u30F3\u304C\u5FC5\u8981\u3067\u3059" }, 401);
+      return accountJson(request, aviationAccess(user));
+    }
     if (p === "/api/aviation/atis") {
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(request) });
       if (request.method !== "GET") return accountJson(request, { error: "\u8A31\u53EF\u3055\u308C\u3066\u3044\u306A\u3044\u64CD\u4F5C\u3067\u3059" }, 405);
       const user = await authenticateAccount(request, env);
       if (!user) return accountJson(request, { error: "\u30ED\u30B0\u30A4\u30F3\u304C\u5FC5\u8981\u3067\u3059" }, 401);
-      const access = aviationAccess(user, env);
+      const access = aviationAccess(user);
       if (!access.allowed) return accountJson(request, { error: "\u3053\u306E\u30A2\u30AB\u30A6\u30F3\u30C8\u306F\u822A\u7A7A\u60C5\u5831\u306E\u5229\u7528\u5BFE\u8C61\u3067\u306F\u3042\u308A\u307E\u305B\u3093" }, 403);
       const airports = requestedAirports(u.searchParams.get("airport"));
       if (!airports) return accountJson(request, { error: "\u7A7A\u6E2F\u30B3\u30FC\u30C9\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044" }, 400);
       try {
         const result = await fetchAtis(db, env, airports);
-        return accountJson(request, { ...access.rawText ? result : extractedAtisOnly(result), access: { rawText: access.rawText, expiresAt: access.expiresAt } });
+        return accountJson(request, { ...access.rawText ? result : extractedAtisOnly(result), access: { rawText: access.rawText } });
       } catch (error) {
         return accountJson(request, { error: error.message || "ATIS\u60C5\u5831\u3092\u53D6\u5F97\u3067\u304D\u307E\u305B\u3093", code: error.code || "SWIM_FETCH_FAILED" }, error.status || 503);
       }

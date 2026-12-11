@@ -84,12 +84,18 @@ async function userToken(db,secret,role='owner',email=`${role}@example.com`){
  return issueAccountToken(user,secret);
 }
 
-test('航空情報APIは管理者と指定した家族1名だけが利用でき、家族には原文を返さない',async()=>{
+test('航空情報APIは管理者と指定した家族1名だけが恒久利用できる',async()=>{
  const db=database(),secret='account-secret-long-enough';try{
-  const owner=await userToken(db,secret,'owner'),member=await userToken(db,secret,'member'),family=await userToken(db,secret,'member','family@example.com'),url='https://example.com/api/aviation/atis?airport=RJBB';
-  const base={DB:db,ACCOUNT_SESSION_SECRET:secret,AVIATION_TEMP_USER_EMAIL:'family@example.com',AVIATION_TEMP_ACCESS_UNTIL:'2099-11-22T14:59:59.999Z'};
+  const owner=await userToken(db,secret,'owner'),member=await userToken(db,secret,'member'),family=await userToken(db,secret,'member','hanwaliner381@ezweb.ne.jp'),url='https://example.com/api/aviation/atis?airport=RJBB';
+  const base={DB:db,ACCOUNT_SESSION_SECRET:secret};
   assert.equal((await handle(new Request(url),base)).status,401);
   assert.equal((await handle(new Request(url,{headers:{Authorization:`Bearer ${member}`}}),base)).status,403);
+  const memberAccess=await (await handle(new Request('https://example.com/api/aviation/access',{headers:{Authorization:`Bearer ${member}`}}),base)).json();
+  const familyAccess=await (await handle(new Request('https://example.com/api/aviation/access',{headers:{Authorization:`Bearer ${family}`}}),base)).json();
+  const ownerAccess=await (await handle(new Request('https://example.com/api/aviation/access',{headers:{Authorization:`Bearer ${owner}`}}),base)).json();
+  assert.deepEqual(memberAccess,{allowed:false,rawText:false});
+  assert.deepEqual(familyAccess,{allowed:true,rawText:false});
+  assert.deepEqual(ownerAccess,{allowed:true,rawText:true});
   const familyResponse=await handle(new Request(url,{headers:{Authorization:`Bearer ${family}`}}),base),familyBody=await familyResponse.json();
   assert.equal(familyResponse.status,503);
   assert.equal(familyBody.code,'SWIM_NOT_CONFIGURED');
@@ -100,11 +106,11 @@ test('航空情報APIは管理者と指定した家族1名だけが利用でき�
 
 test('家族向け航空情報レスポンスからATIS原文を除去する',async()=>{
  const db=database(),secret='account-secret-long-enough',originalFetch=globalThis.fetch;try{
-  const family=await userToken(db,secret,'member','family@example.com'),calls=[];
+  const family=await userToken(db,secret,'member','hanwaliner381@ezweb.ne.jp'),calls=[];
   globalThis.fetch=swimRequest(calls);
-  const env={DB:db,ACCOUNT_SESSION_SECRET:secret,AVIATION_TEMP_USER_EMAIL:'family@example.com',AVIATION_TEMP_ACCESS_UNTIL:'2099-11-22T14:59:59.999Z',SWIM_ID:'id',SWIM_PASSWORD:'password'};
+  const env={DB:db,ACCOUNT_SESSION_SECRET:secret,SWIM_ID:'id',SWIM_PASSWORD:'password'};
   const response=await handle(new Request('https://example.com/api/aviation/atis?airport=RJBB',{headers:{Authorization:`Bearer ${family}`}}),env),body=await response.json();
   assert.equal(response.status,200);assert.equal(body.items[0].airport,'RJBB');assert.equal('text' in body.items[0],false);
-  assert.equal(body.access.rawText,false);assert.equal(body.access.expiresAt,'2099-11-22T14:59:59.999Z');
+  assert.deepEqual(body.access,{rawText:false});
  }finally{globalThis.fetch=originalFetch;db.raw.close();}
 });

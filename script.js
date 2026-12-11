@@ -558,6 +558,7 @@ const AVIATION_PRIMARY_AIRPORTS = [
     { airport: "RJBB", short: "KIX", name: "関西国際空港" },
     { airport: "RJBE", short: "UKB", name: "神戸空港" },
     { airport: "RJOO", short: "ITM", name: "大阪国際空港" },
+    { airport: "RJGG", short: "NGO", name: "中部国際空港" },
     { airport: "RJTT", short: "HND", name: "東京国際空港" },
     { airport: "RJAA", short: "NRT", name: "成田国際空港" }
 ];
@@ -566,7 +567,6 @@ const AVIATION_OTHER_AIRPORTS = [
     { airport: "RJCH", short: "HKD", name: "函館空港" },
     { airport: "RJSS", short: "SDJ", name: "仙台空港" },
     { airport: "RJSN", short: "KIJ", name: "新潟空港" },
-    { airport: "RJGG", short: "NGO", name: "中部国際空港" },
     { airport: "RJOA", short: "HIJ", name: "広島空港" },
     { airport: "RJOT", short: "TAK", name: "高松空港" },
     { airport: "RJOM", short: "MYJ", name: "松山空港" },
@@ -734,8 +734,7 @@ async function loadAviation(force = false) {
         const fetchedAt = batches.map(data => data.fetchedAt).sort().at(-1);
         const cached = batches.every(data => data.cached);
         status.textContent = cached ? "取得済み" : "最新取得";
-        const expiresAt = batches.map(data => data.access?.expiresAt).find(Boolean);
-        updated.textContent = `${formatFetchedAt(fetchedAt)}更新${cached ? "（短時間キャッシュ）" : ""}${expiresAt ? "・一時利用は11月22日23:59まで" : ""}`;
+        updated.textContent = `${formatFetchedAt(fetchedAt)}更新${cached ? "（短時間キャッシュ）" : ""}`;
         aviationLoaded = true;
     } catch (error) {
         status.textContent = "取得できません";
@@ -785,7 +784,8 @@ function setAppView(view, updateHistory = true) {
             ? view
             : "home";
     const protectedView = ["log", "fleet", "patterns"].includes(requestedView);
-    const normalizedView = protectedView && !window.canViewTrackerRecords?.()
+    const aviationRestricted = requestedView === "aviation" && !window.canViewTrackerAviation?.();
+    const normalizedView = (protectedView && !window.canViewTrackerRecords?.()) || aviationRestricted
         ? "home"
         : requestedView;
     currentAppView = normalizedView;
@@ -897,7 +897,9 @@ window.addEventListener("nankai-account-ready", () => {
     if (!window.canViewTrackerRecords?.() && ["log", "fleet", "patterns"].includes(location.hash.replace("#", ""))) {
         setAppView("home");
     }
-    if (location.hash === "#aviation") void loadAviation();
+    if (location.hash === "#aviation") {
+        setAppView(window.canViewTrackerAviation?.() ? "aviation" : "home");
+    }
 });
 
 document.getElementById("refreshAviation")?.addEventListener("click", () => {

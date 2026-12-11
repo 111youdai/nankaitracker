@@ -4,6 +4,7 @@
     const storageKey = 'nankaiTrackerAccountToken';
     let token = localStorage.getItem(storageKey) || '';
     let currentUser = null;
+    let aviationAllowed = false;
 
     const byId = id => document.getElementById(id);
     const authGate = byId('authGate');
@@ -13,6 +14,7 @@
     window.getTrackerAccountToken = () => token;
     window.getTrackerAccountUser = () => currentUser;
     window.canViewTrackerRecords = () => currentUser?.role === 'owner' || currentUser?.accessLevel === 'records';
+    window.canViewTrackerAviation = () => aviationAllowed;
 
     async function api(path, options = {}) {
         const response = await fetch(`${worker}${path}`, {
@@ -51,8 +53,22 @@
         );
     }
 
-    function showApp(user) {
+    async function updateAviationAccess() {
+        aviationAllowed = false;
+        const button = byId('aviationQuickCard');
+        if (button) button.hidden = true;
+        try {
+            const access = await api('/api/aviation/access');
+            aviationAllowed = access.allowed === true;
+        } catch {
+            aviationAllowed = false;
+        }
+        if (button) button.hidden = !aviationAllowed;
+    }
+
+    async function showApp(user) {
         currentUser = user;
+        await updateAviationAccess();
         const recordsAllowed = window.canViewTrackerRecords();
         authGate.hidden = true;
         appShell.hidden = false;
@@ -71,6 +87,9 @@
 
     function showAuth(reason = '') {
         currentUser = null;
+        aviationAllowed = false;
+        const button = byId('aviationQuickCard');
+        if (button) button.hidden = true;
         appShell.hidden = true;
         authGate.hidden = false;
         if (reason) setMessage(reason, true);
@@ -79,7 +98,7 @@
     async function acceptSession(data) {
         token = data.token;
         localStorage.setItem(storageKey, token);
-        showApp(data.user);
+        await showApp(data.user);
     }
 
     async function verifyStoredSession() {
@@ -89,7 +108,7 @@
         }
         try {
             const data = await api('/api/account/me');
-            showApp(data.user);
+            await showApp(data.user);
         } catch {
             token = '';
             localStorage.removeItem(storageKey);

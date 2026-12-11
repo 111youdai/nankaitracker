@@ -11,13 +11,12 @@ const {trajectoryPositions,buildTimeline}=stations;
 const {mergeFleetStatus}=fleet;
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{'Content-Type':'application/json;charset=UTF-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const publicJson=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{'Content-Type':'application/json;charset=UTF-8','Cache-Control':'public, max-age=60','Access-Control-Allow-Origin':'*','X-Content-Type-Options':'nosniff'}});
-const TEMP_AVIATION_ACCESS_UNTIL='2026-11-22T14:59:59.999Z';
+const AVIATION_FAMILY_USER_EMAIL='hanwaliner381@ezweb.ne.jp';
 const normalizedEmail=value=>String(value||'').trim().toLowerCase();
-function aviationAccess(user,env){
- if(user?.role==='owner')return {allowed:true,rawText:true,expiresAt:null};
- const expiresAt=env.AVIATION_TEMP_ACCESS_UNTIL||TEMP_AVIATION_ACCESS_UNTIL,expiry=Date.parse(expiresAt);
- const allowed=!!user&&user.status==='approved'&&normalizedEmail(user.email)===normalizedEmail(env.AVIATION_TEMP_USER_EMAIL)&&Number.isFinite(expiry)&&Date.now()<=expiry;
- return {allowed,rawText:false,expiresAt:allowed?new Date(expiry).toISOString():null};
+function aviationAccess(user){
+ if(user?.role==='owner')return {allowed:true,rawText:true};
+ const allowed=!!user&&user.status==='approved'&&normalizedEmail(user.email)===AVIATION_FAMILY_USER_EMAIL;
+ return {allowed,rawText:false};
 }
 function extractedAtisOnly(result){
  return {...result,items:(result.items||[]).map(({text,...item})=>item)};
@@ -81,18 +80,25 @@ export async function handle(request,env){
   }
   const accountResponse=await handleAccountRequest(request,env);
   if(accountResponse)return accountResponse;
+  if(p==='/api/aviation/access'){
+   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:corsHeaders(request)});
+   if(request.method!=='GET')return accountJson(request,{error:'許可されていない操作です'},405);
+   const user=await authenticateAccount(request,env);
+   if(!user)return accountJson(request,{error:'ログインが必要です'},401);
+   return accountJson(request,aviationAccess(user));
+  }
   if(p==='/api/aviation/atis'){
    if(request.method==='OPTIONS')return new Response(null,{status:204,headers:corsHeaders(request)});
    if(request.method!=='GET')return accountJson(request,{error:'許可されていない操作です'},405);
    const user=await authenticateAccount(request,env);
    if(!user)return accountJson(request,{error:'ログインが必要です'},401);
-   const access=aviationAccess(user,env);
+   const access=aviationAccess(user);
    if(!access.allowed)return accountJson(request,{error:'このアカウントは航空情報の利用対象ではありません'},403);
    const airports=requestedAirports(u.searchParams.get('airport'));
    if(!airports)return accountJson(request,{error:'空港コードを確認してください'},400);
    try{
     const result=await fetchAtis(db,env,airports);
-    return accountJson(request,{...(access.rawText?result:extractedAtisOnly(result)),access:{rawText:access.rawText,expiresAt:access.expiresAt}});
+    return accountJson(request,{...(access.rawText?result:extractedAtisOnly(result)),access:{rawText:access.rawText}});
    }
    catch(error){return accountJson(request,{error:error.message||'ATIS情報を取得できません',code:error.code||'SWIM_FETCH_FAILED'},error.status||503);}
   }
