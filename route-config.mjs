@@ -1,11 +1,11 @@
-import { getBranchServiceByNumber } from "./branch-placement.mjs?v=20261213a";
+import { getBranchServiceByNumber } from "./branch-placement.mjs?v=20261213b";
 
 export const BRANCH_DEFINITIONS = Object.freeze([
+    { label: "汐見橋線", junctionId: 142, stationIds: [141, 140, 139, 138, 137] },
     { label: "高師浜線", junctionId: 14, stationIds: [62, 63] },
     { label: "空港線", junctionId: 28, stationIds: [76, 77] },
     { label: "多奈川線", junctionId: 37, stationIds: [83, 82, 81] },
-    { label: "加太線", junctionId: 40, stationIds: [88, 89, 90, 91, 92, 93, 94] },
-    { label: "汐見橋線", junctionId: 142, stationIds: [141, 140, 139, 138, 137] }
+    { label: "加太線", junctionId: 40, stationIds: [88, 89, 90, 91, 92, 93, 94] }
 ]);
 
 export const BRANCH_VISIBLE_STATION_IDS = Object.freeze([

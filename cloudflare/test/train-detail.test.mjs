@@ -58,6 +58,29 @@ test('ライブ行先を表示し、通常ダイヤと違う場合は行先変�
  assert.match(content.innerHTML,/橋本 → 千代田信号場/);
 });
 
+test('汐見橋線の詳細を独立系統として表示する',async()=>{
+ const elements=new Map();
+ const element=()=>({innerHTML:'',classList:{add(){},remove(){}}});
+ const context={window:{
+  stationMap:{98:'萩ノ茶屋',141:'西天下茶屋',142:'岸里玉出'},
+  getTrainDestinationName(line,id){assert.equal(line,8);assert.equal(id,6);return '岸里玉出';}
+ },console,document:{getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id);},body:element()}};
+ vm.createContext(context);
+ vm.runInContext(await readFile(new URL('../../ui.js',import.meta.url),'utf8'),context);
+ const train={train_number:'5053',line_id:8,station_id:141,next_station_id:98,destination_station_id:6,direction:'down',delay:0,door_count:2};
+ const content=element();
+ context.renderTrainDetail({
+  content,train,
+  kindInfo:{trainType:'各停',section:'汐見橋～岸里玉出'},
+  formationInfo:{sembokuService:false,totalCars:2,formationReliable:false,problems:[]}
+ });
+ assert.match(content.innerHTML,/各停/);
+ assert.match(content.innerHTML,/汐見橋線系統/);
+ assert.match(content.innerHTML,/汐見橋～岸里玉出/);
+ assert.doesNotMatch(content.innerHTML,/高野線系統/);
+ assert.equal(context.getPositionText(train),'西天下茶屋 → 岸里玉出');
+});
+
 test('泉北線内の列車に異常な高野線駅IDが混ざっても沢ノ町側へ置かない',async()=>{
  const context={window:{
   isSembokuService(train){return train.destination_station_id===66;},

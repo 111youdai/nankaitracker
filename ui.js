@@ -690,6 +690,8 @@ function showTrains(
 }
 
 function getPositionText(train) {
+    const lineId = Number(train.line_id);
+    const currentId = Number(train.station_id);
     const current =
         window.stationMap?.[
             train.station_id
@@ -703,12 +705,36 @@ function getPositionText(train) {
         return `${current}付近（走行中）`;
     }
 
+    let nextStationId = train.next_station_id;
+
+    // 汐見橋線では本線側と衝突する次駅IDが返ることがある。
+    // 現在駅が汐見橋線内なら、隣接しないIDを使わず運転方向から補う。
+    if (
+        lineId === 8 &&
+        currentId >= 137 &&
+        currentId <= 142 &&
+        nextStationId != null
+    ) {
+        const rawNextId = Number(nextStationId);
+        if (
+            rawNextId < 137 ||
+            rawNextId > 142 ||
+            Math.abs(rawNextId - currentId) !== 1
+        ) {
+            const inferredNextId =
+                currentId + (train.direction === "down" ? 1 : -1);
+            nextStationId = inferredNextId >= 137 && inferredNextId <= 142
+                ? inferredNextId
+                : null;
+        }
+    }
+
     const next =
-        train.next_station_id == null
+        nextStationId == null
             ? null
             : (
                 window.stationMap?.[
-                    train.next_station_id
+                    nextStationId
                 ] || "次駅不明"
             );
 
@@ -899,6 +925,10 @@ function getRouteName(
 ) {
     if (Number(train.line_id) === 1) {
         return "南海線系統";
+    }
+
+    if (Number(train.line_id) === 8) {
+        return "汐見橋線系統";
     }
 
     return formationInfo.sembokuService

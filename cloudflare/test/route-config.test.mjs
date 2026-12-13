@@ -11,6 +11,7 @@ import {
 test('支線画面に汐見橋線を含み南海支線・汐見橋系統だけを受け付ける',()=>{
  const shiomibashi=BRANCH_DEFINITIONS.find(branch=>branch.label==='汐見橋線');
  assert.deepEqual(shiomibashi,{label:'汐見橋線',junctionId:142,stationIds:[141,140,139,138,137]});
+ assert.equal(BRANCH_DEFINITIONS[0].label,'汐見橋線');
  assert.deepEqual([...BRANCH_LINE_IDS],[1,8]);
  assert.ok([137,138,139,140,141,142].every(id=>BRANCH_VISIBLE_STATION_IDS.includes(id)));
 });

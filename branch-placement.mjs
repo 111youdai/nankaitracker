@@ -33,6 +33,12 @@ function trainNumberPrefix(value) {
         : number.padStart(2, "0").substring(0, 2);
 }
 
+// 汐見橋線は在線APIでは独立系統ID 8だが、列番体系は高野線側（2）の
+// 50・51列番として定義されているため、種別・区間参照時だけ2へ寄せる。
+export function trainKindLineId(lineId) {
+    return Number(lineId) === 8 ? 2 : Number(lineId);
+}
+
 export function getBranchServiceByNumber(lineId, trainNumber) {
     const prefix = trainNumberPrefix(trainNumber);
     const services = BRANCH_PREFIXES[Number(lineId)] || {};

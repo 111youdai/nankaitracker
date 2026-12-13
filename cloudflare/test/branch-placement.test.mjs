@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 
 import {
  canPlaceOnBranchByNumber,
- getBranchServiceByNumber
+ getBranchServiceByNumber,
+ trainKindLineId
 } from '../../branch-placement.mjs';
 
 test('列番の運転区間から各支線を判定する',()=>{
@@ -14,6 +15,8 @@ test('列番の運転区間から各支線を判定する',()=>{
  assert.equal(getBranchServiceByNumber(8,'5052'),'shiomibashi');
  assert.equal(getBranchServiceByNumber(8,'9001'),'shiomibashi');
  assert.equal(getBranchServiceByNumber(2,'5001'),'');
+ assert.equal(trainKindLineId(8),2);
+ assert.equal(trainKindLineId(1),1);
 });
 
 test('報告された誤配置列車を支線から除外する',()=>{
