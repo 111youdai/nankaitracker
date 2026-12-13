@@ -9,7 +9,7 @@ import {
     branchServiceForStationId,
     branchServiceFromText,
     getBranchServiceByNumber
-} from "./branch-placement.mjs";
+} from "./branch-placement.mjs?v=20261213a";
 
 const SEMBOKU_STATION_IDS =
     new Set([151, 152, 153, 154, 155, 156]);

@@ -8,7 +8,7 @@ import {
     canPlaceOnSemboku,
     canPlaceOnBranch,
     analyzeTrainFormation
-} from "./train-kind.js";
+} from "./train-kind.js?v=20261213a";
 import {
     getTenhamaRouteConfig,
     renderTenhamaFleet,
@@ -20,7 +20,7 @@ import {
     BRANCH_LINE_IDS,
     BRANCH_VISIBLE_STATION_IDS,
     getModeForTrain
-} from "./route-config.mjs?v=20261210a";
+} from "./route-config.mjs?v=20261213a";
 
 window.getTrainKindByNumber = getTrainKindByNumber;
 window.getTrainKindById = getTrainKindById;

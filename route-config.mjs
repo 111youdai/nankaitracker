@@ -1,4 +1,4 @@
-import { getBranchServiceByNumber } from "./branch-placement.mjs";
+import { getBranchServiceByNumber } from "./branch-placement.mjs?v=20261213a";
 
 export const BRANCH_DEFINITIONS = Object.freeze([
     { label: "高師浜線", junctionId: 14, stationIds: [62, 63] },
