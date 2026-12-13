@@ -395,7 +395,7 @@ async function loadApp() {
             buildStationLookup(lineData);
 
         const trainCount = (trainData.trains || []).filter(
-            train => [1, 2].includes(Number(train.line_id))
+            train => [1, 2, 8].includes(Number(train.line_id))
         ).length;
         const networkTrainCount =
             document.getElementById("networkTrainCount");

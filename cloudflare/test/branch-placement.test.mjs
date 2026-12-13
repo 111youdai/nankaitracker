@@ -11,8 +11,9 @@ test('列番の運転区間から各支線を判定する',()=>{
  assert.equal(getBranchServiceByNumber(1,'2168'),'airport');
  assert.equal(getBranchServiceByNumber(1,'5428'),'tanagawa');
  assert.equal(getBranchServiceByNumber(1,'5652'),'kada');
- assert.equal(getBranchServiceByNumber(2,'5001'),'shiomibashi');
- assert.equal(getBranchServiceByNumber(2,'9001'),'shiomibashi');
+ assert.equal(getBranchServiceByNumber(8,'5052'),'shiomibashi');
+ assert.equal(getBranchServiceByNumber(8,'9001'),'shiomibashi');
+ assert.equal(getBranchServiceByNumber(2,'5001'),'');
 });
 
 test('報告された誤配置列車を支線から除外する',()=>{
@@ -29,6 +30,6 @@ test('正しい支線列車は対応する支線だけへ配置する',()=>{
  assert.equal(canPlaceOnBranchByNumber({line_id:1,train_number:'2168'},76),true);
  assert.equal(canPlaceOnBranchByNumber({line_id:1,train_number:'5428'},83),true);
  assert.equal(canPlaceOnBranchByNumber({line_id:1,train_number:'5652'},88),true);
- assert.equal(canPlaceOnBranchByNumber({line_id:2,train_number:'5001'},137),true);
+ assert.equal(canPlaceOnBranchByNumber({line_id:8,train_number:'5052'},137),true);
  assert.equal(canPlaceOnBranchByNumber({line_id:1,train_number:'5257'},76),false);
 });

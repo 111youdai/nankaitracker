@@ -5,7 +5,7 @@ const BRANCH_PREFIXES = Object.freeze({
         tanagawa: new Set(["54", "55", "96"]),
         kada: new Set(["56", "57", "97"])
     }),
-    2: Object.freeze({
+    8: Object.freeze({
         shiomibashi: new Set(["50", "51", "90"])
     })
 });

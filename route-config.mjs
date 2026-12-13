@@ -16,7 +16,10 @@ export const BRANCH_VISIBLE_STATION_IDS = Object.freeze([
     137, 138, 139, 140, 141, 142
 ]);
 
-export const BRANCH_LINE_IDS = Object.freeze([1, 2]);
+// 公式APIでは汐見橋線を高野線（2）ではなく独立系統（8）で配信する。
+// 高野線を支線画面へ含めると駅IDの衝突で別路線列車が混入するため、
+// 南海支線（1）と汐見橋線（8）だけを対象にする。
+export const BRANCH_LINE_IDS = Object.freeze([1, 8]);
 
 export function getModeForTrain(train) {
     const stationIds = [train?.station_id, train?.next_station_id]

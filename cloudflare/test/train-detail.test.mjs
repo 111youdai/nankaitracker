@@ -91,7 +91,7 @@ test('空港線列車に異常な本線駅IDが混ざっても和歌山市側へ
 
 test('駅IDが衝突しても別系統の列車を各支線へ置かない',async()=>{
  const allowed=new Map([
-  ['5257:62',true],['2168:76',true],['5428:83',true],['5652:88',true],['5001:137',true]
+  ['5257:62',true],['2168:76',true],['5428:83',true],['5652:88',true],['5052:137',true]
  ]);
  const context={window:{
   canPlaceOnBranch(train,stationId){return allowed.get(`${train.train_number}:${stationId}`)===true;}
@@ -111,6 +111,6 @@ test('駅IDが衝突しても別系統の列車を各支線へ置かない',asyn
   [{train_number:'2168',line_id:1},76],
   [{train_number:'5428',line_id:1},83],
   [{train_number:'5652',line_id:1},88],
-  [{train_number:'5001',line_id:2},137]
+  [{train_number:'5052',line_id:8,station_id:137,next_station_id:98},137]
  ]) assert.equal(context.canRenderAtRawStation(train,stationId,'branches'),true);
 });
