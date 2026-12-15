@@ -1085,7 +1085,12 @@ function schedulePoints(schedule, day) {
   };
   return schedule.stops.map((s) => ({ station: s.station, time: dateTime(s.arrival || s.departure), endTime: s.arrival && s.departure ? dateTime(s.departure) : null, kind: "official", note: "\u5357\u6D77\u30A2\u30D7\u30EA\u306E\u516C\u5F0F\u4E88\u5B9A\u6642\u523B\uFF08\u5230\u7740\u30FB\u51FA\u767A\u306E\u5B9F\u6E2C\u3067\u306F\u3042\u308A\u307E\u305B\u3093\uFF09" }));
 }
-var depots = [{ id: 118, name: "\u5343\u4EE3\u7530\u8ECA\u5EAB", group: "koya" }, { id: 29, name: "\u7FBD\u5009\u5D0E\u691C\u8ECA\u533A", group: "nankai" }, { id: 7, name: "\u4F4F\u30CE\u6C5F\u691C\u8ECA\u533A", group: "nankai" }];
+var depots = [
+  { id: 118, name: "\u5343\u4EE3\u7530", group: "koya" },
+  { id: 126, name: "\u5C0F\u539F\u7530", group: "koya" },
+  { id: 29, name: "\u7FBD\u5009\u5D0E\u691C\u8ECA\u533A", group: "nankai" },
+  { id: 7, name: "\u4F4F\u30CE\u6C5F\u691C\u8ECA\u533A", group: "nankai" }
+];
 function inferredDepot(event, payload, side, timeline) {
   const route = import_stations.default.DISTANCE_ROUTES.find((r) => r.key === event.group_name), id = Number(payload?.station_id), step = payload?.direction === "up" ? -1 : payload?.direction === "down" ? 1 : 0;
   if (!route || !step || route.km[id] == null) return null;
@@ -1110,7 +1115,7 @@ function enrichedTimeline(event, rows, schedule, base) {
     const payload = side === "first" ? rows[0]?.payload : rows.at(-1)?.payload;
     const terminal = side === "first" ? schedule?.departure : schedule?.arrival;
     const depot = inferredDepot(event, payload, side, base);
-    if (depot && (!terminal || terminal === import_stations.default.stationName(depot.stationId)) && !points.some((p) => p.station === depot.station)) points.push(depot);
+    if (depot && (side === "first" || !terminal || terminal === import_stations.default.stationName(depot.stationId)) && !points.some((p) => p.station === depot.station)) points.push(depot);
   }
   points.sort((a, b) => Date.parse(a.time || event.service_date + "T" + a.timeLabel + ":00+09:00") - Date.parse(b.time || event.service_date + "T" + b.timeLabel + ":00+09:00"));
   return { ...base, available: points.length > 0, points, note: [base?.note, "\u516C\u5F0F\u4E88\u5B9A\u306F\u5357\u6D77\u30A2\u30D7\u30EA\u914D\u4FE1\u5024\u3001\u8ECA\u5EAB\u306E\u6642\u523B\u306F\u4F4D\u7F6E\u30FB\u65B9\u5411\u30FB\u8DDD\u96E2\u304B\u3089\u306E\u63A8\u5B9A\u3067\u3059\u3002"].filter(Boolean).join(" ") };
@@ -1323,6 +1328,13 @@ function specialEndpoint(special, side) {
   const route = String(special?.route || "").split("\u2192").map((value2) => value2.trim()).filter(Boolean), value = side === "first" ? route[0] : route.at(-1);
   return value && exactPlace(value) ? depotPlace(value) : null;
 }
+function scheduleTerminal(schedule, side, position) {
+  const departure = String(schedule?.departure || "").trim(), arrival = String(schedule?.arrival || "").trim();
+  const terminal = side === "first" ? departure : arrival;
+  if (!terminal) return null;
+  if (departure && arrival && departure === arrival && !cleanPlace(position).includes(terminal)) return null;
+  return terminal;
+}
 function displayRange(firstPosition, lastPosition, special) {
   let first = endpointPlace(cleanPlace(firstPosition), "first"), last = endpointPlace(cleanPlace(lastPosition), "last");
   const knownFirst = specialEndpoint(special, "first"), knownLast = specialEndpoint(special, "last");
@@ -1341,14 +1353,15 @@ function decodeEvent(e) {
   const special = specialService(e.train_number, e.service_date), range = displayRange(firstPosition, lastPosition, special), schedule = e.saved_schedule ? JSON.parse(e.saved_schedule) : null;
   const official = schedulePoints(schedule, e.service_date), endpoints = {};
   for (const side of ["first", "last"]) {
-    const terminal = side === "first" ? schedule?.departure : schedule?.arrival;
+    const position = side === "first" ? firstPosition : lastPosition;
+    const terminal = scheduleTerminal(schedule, side, position);
     const depot = inferredDepot(e, side === "first" ? first : last, side);
     if (terminal) {
       range[side] = depotPlace(terminal);
       const point = official.find((p) => p.station === terminal);
       if (point) endpoints[side] = { ...point, station: terminal };
     }
-    if (depot && (!terminal || terminal === import_stations2.default.stationName(depot.stationId))) {
+    if (depot && (side === "first" || !terminal || terminal === import_stations2.default.stationName(depot.stationId))) {
       range[side] = depot.station;
       endpoints[side] = depot;
     }

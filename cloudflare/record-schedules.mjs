@@ -32,7 +32,12 @@ export function schedulePoints(schedule,day){
  return schedule.stops.map(s=>({station:s.station,time:dateTime(s.arrival||s.departure),endTime:s.arrival&&s.departure?dateTime(s.departure):null,kind:'official',note:'南海アプリの公式予定時刻（到着・出発の実測ではありません）'}));
 }
 
-const depots=[{id:118,name:'千代田車庫',group:'koya'},{id:29,name:'羽倉崎検車区',group:'nankai'},{id:7,name:'住ノ江検車区',group:'nankai'}];
+const depots=[
+ {id:118,name:'千代田',group:'koya'},
+ {id:126,name:'小原田',group:'koya'},
+ {id:29,name:'羽倉崎検車区',group:'nankai'},
+ {id:7,name:'住ノ江検車区',group:'nankai'}
+];
 export function inferredDepot(event,payload,side,timeline){
  const route=stations.DISTANCE_ROUTES.find(r=>r.key===event.group_name),id=Number(payload?.station_id),step=payload?.direction==='up'?-1:payload?.direction==='down'?1:0;
  if(!route||!step||route.km[id]==null)return null;
@@ -54,7 +59,9 @@ export function enrichedTimeline(event,rows,schedule,base){
   const payload=side==='first'?rows[0]?.payload:rows.at(-1)?.payload;
   const terminal=side==='first'?schedule?.departure:schedule?.arrival;
   const depot=inferredDepot(event,payload,side,base);
-  if(depot&&(!terminal||terminal===stations.stationName(depot.stationId))&&!points.some(p=>p.station===depot.station))points.push(depot);
+  // 出庫直後の在線を取得できた場合は、公式時刻表が途中駅始発として
+  // 返っていても車庫を実際の始点として優先する。
+  if(depot&&(side==='first'||!terminal||terminal===stations.stationName(depot.stationId))&&!points.some(p=>p.station===depot.station))points.push(depot);
  }
  points.sort((a,b)=>Date.parse(a.time||event.service_date+'T'+a.timeLabel+':00+09:00')-Date.parse(b.time||event.service_date+'T'+b.timeLabel+':00+09:00'));
  return {...base,available:points.length>0,points,note:[base?.note,'公式予定は南海アプリ配信値、車庫の時刻は位置・方向・距離からの推定です。'].filter(Boolean).join(' ')};

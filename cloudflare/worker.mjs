@@ -37,6 +37,15 @@ function specialEndpoint(special,side){
  const route=String(special?.route||'').split('→').map(value=>value.trim()).filter(Boolean),value=side==='first'?route[0]:route.at(-1);
  return value&&exactPlace(value)?depotPlace(value):null;
 }
+function scheduleTerminal(schedule,side,position){
+ const departure=String(schedule?.departure||'').trim(),arrival=String(schedule?.arrival||'').trim();
+ const terminal=side==='first'?departure:arrival;
+ if(!terminal)return null;
+ // 詳細APIが1駅分しか返せず「白鷺発・白鷺着」のようになった場合、
+ // 実際にその駅で確認できた側だけを端点として採用する。
+ if(departure&&arrival&&departure===arrival&&!cleanPlace(position).includes(terminal))return null;
+ return terminal;
+}
 function displayRange(firstPosition,lastPosition,special){
  let first=endpointPlace(cleanPlace(firstPosition),'first'),last=endpointPlace(cleanPlace(lastPosition),'last');
  const knownFirst=specialEndpoint(special,'first'),knownLast=specialEndpoint(special,'last');
@@ -55,10 +64,13 @@ function decodeEvent(e){
  const special=specialService(e.train_number,e.service_date),range=displayRange(firstPosition,lastPosition,special),schedule=e.saved_schedule?JSON.parse(e.saved_schedule):null;
  const official=schedulePoints(schedule,e.service_date),endpoints={};
  for(const side of ['first','last']){
-  const terminal=side==='first'?schedule?.departure:schedule?.arrival;
+  const position=side==='first'?firstPosition:lastPosition;
+  const terminal=scheduleTerminal(schedule,side,position);
   const depot=inferredDepot(e,side==='first'?first:last,side);
   if(terminal){range[side]=depotPlace(terminal);const point=official.find(p=>p.station===terminal);if(point)endpoints[side]={...point,station:terminal};}
-  if(depot&&(!terminal||terminal===stations.stationName(depot.stationId))){range[side]=depot.station;endpoints[side]=depot;}
+  // 始点側で車庫出庫を推定できた場合は、途中駅から始まる公式詳細より
+  // 千代田・小原田・羽倉崎・住ノ江の出庫元を優先する。
+  if(depot&&(side==='first'||!terminal||terminal===stations.stationName(depot.stationId))){range[side]=depot.station;endpoints[side]=depot;}
  }
  range.text=`${range.first} → ${range.last}`;
  return {...event,official_schedule:schedule,endpoint_times:endpoints,formation:JSON.parse(e.formation),baseline:JSON.parse(e.baseline),first_payload:first,last_payload:last,first_position:firstPosition,last_position:lastPosition,observed_range:{first:firstPosition,last:lastPosition,text:`初回：${firstPosition.text} ／ 最終：${lastPosition.text}`},display_range:range,special};

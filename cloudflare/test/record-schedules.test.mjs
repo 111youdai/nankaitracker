@@ -16,13 +16,13 @@ test('公式終着時刻を補完しても最後の実測を到着に書き換�
 });
 test('千代田近隣の方向と距離から車庫を推定し、離れた駅や逆方向は対象外',()=>{
  const e={...event,group_name:'koya',train_number:'9991'};
- for(const [station_id,direction] of [[117,'up'],[119,'down']])assert.equal(inferredDepot(e,{station_id,direction},'first').station,'千代田車庫');
+ for(const [station_id,direction] of [[117,'up'],[119,'down']])assert.equal(inferredDepot(e,{station_id,direction},'first').station,'千代田');
  assert.equal(inferredDepot(e,{station_id:117,direction:'down'},'first'),null);
  assert.equal(inferredDepot(e,{station_id:113,direction:'up'},'first'),null);
  assert.equal(inferredDepot(event,{station_id:30,direction:'down'},'first').station,'羽倉崎検車区');
  assert.equal(inferredDepot(event,{station_id:6,direction:'down'},'last').station,'住ノ江検車区');
  const official=scheduleSnapshot({...detail,departure_station_name:'北野田'},now);
- assert.ok(!enrichedTimeline(e,[{payload:{station_id:117,direction:'up'}}],official,null).points.some(p=>p.facility));
+ assert.ok(enrichedTimeline(e,[{payload:{station_id:117,direction:'up'}}],official,null).points.some(p=>p.facility&&p.station==='千代田'));
 });
 test('日付をまたぐ公式時刻は運行日の翌日に変換',()=>{
  assert.equal(schedulePoints({stops:[{station:'なんば',arrival:'01:14'}]},'2026-11-16')[0].time,'2026-11-16T16:14:00.000Z');

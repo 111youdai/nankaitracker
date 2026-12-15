@@ -8,7 +8,7 @@ import {issueAccountToken,authenticateAccount} from '../accounts.mjs';
 import core from '../core.cjs';
 import stations from '../stations.cjs';
 import fleet from '../fleet.cjs';
-import {captureSchedules} from '../record-schedules.mjs';
+import {captureSchedules,inferredDepot} from '../record-schedules.mjs';
 
 test('公式時刻の保存を含めても毎分のSQL予算を守る',async()=>{
  const db=database();try{
@@ -32,6 +32,28 @@ test('ログAPIで最終在線地点と公式終着予定を分けて返す',asy
   const response=await (await handle(new Request(`https://example.com/api/logs/${event.id}/timeline`,{headers}),env)).json();
   assert.equal(response.timeline.points.at(-1).station,'和歌山市');
  }finally{db.raw.close();}
+});
+
+test('閉じたログの区間は壊れた1駅時刻表より車庫出庫と実測終点を優先する',async()=>{
+ const db=database();try{
+  const first=t('8380',{line_id:2,station_id:117,next_station_id:77,direction:'up'}),last=t('8380',{line_id:2,station_id:110,next_station_id:null,direction:'up'}),form=JSON.stringify(core.formation(last));
+  await db.prepare('INSERT INTO events(service_date,group_name,train_key,train_number,first_seen,last_seen,formation,baseline,last_payload) VALUES (?,?,?,?,?,?,?,?,?)').bind('2026-12-14','koya','8380','8380','2026-12-14T04:50:51.000Z','2026-12-14T05:04:50.000Z',form,'[]',JSON.stringify(last)).run();
+  const event=await db.prepare('SELECT id FROM events').first();
+  for(const [time,payload] of [['2026-12-14T04:50:51.000Z',first],['2026-12-14T05:04:50.000Z',last]])await db.prepare('INSERT INTO observations(event_id,source_time,observed_at,payload) VALUES (?,?,?,?)').bind(event.id,time,time,JSON.stringify(payload)).run();
+  await put(db,'schedule:'+event.id,{fetchedAt:at,departure:'白鷺',arrival:'白鷺',stops:[{station:'白鷺',arrival:'14:06',departure:'14:06'}]}).run();
+  const env={DB:db,ACCOUNT_SESSION_SECRET:accountSecret},headers=await accountHeaders(db,env),body=await (await handle(new Request('https://example.com/api/logs',{headers}),env)).json(),item=body.items[0];
+  assert.equal(item.display_range.text,'千代田 → 白鷺');
+  assert.equal(item.endpoint_times.first.station,'千代田');
+  assert.equal(item.endpoint_times.last.station,'白鷺');
+ }finally{db.raw.close();}
+});
+
+test('途中駅始発の公式詳細より千代田・小原田・本線車庫の出庫推定を優先する',()=>{
+ const event=(group,number='9991')=>({group_name:group,train_number:number,service_date:'2026-12-14',first_seen:'2026-12-14T11:15:00.000Z',last_seen:'2026-12-14T11:15:00.000Z'});
+ assert.equal(inferredDepot(event('koya','9474'),{station_id:117,direction:'up'},'first').station,'千代田');
+ assert.equal(inferredDepot(event('koya'),{station_id:126,direction:'up'},'first').station,'小原田');
+ assert.equal(inferredDepot(event('nankai'),{station_id:29,direction:'up'},'first').station,'羽倉崎検車区');
+ assert.equal(inferredDepot(event('nankai'),{station_id:7,direction:'down'},'first').station,'住ノ江検車区');
 });
 function database(){
  const raw=new DatabaseSync(':memory:');raw.exec(readFileSync(new URL('../schema.sql',import.meta.url),'utf8'));
